@@ -33,3 +33,29 @@ h2 {
   border-left: 3px solid #2e6b3a;
   padding: 10px 14px;
 }
+
+form {
+  margin: 20px 0;
+}
+
+button {
+  background: #2e6b3a;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.error {
+  color: #8a1f1f;
+  background: #fdf0f0;
+  border-left: 3px solid #8a1f1f;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.uploaded {
+  max-width: 320px;
+  border: 1px solid #ddd;
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Result — Mango Leaf Disease Classifier</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Result</h1>
+
+    <img src="{{ url_for('static', filename='uploads/' + image_file) }}"
+         alt="Uploaded mango leaf" class="uploaded">
+
+    <p>
+      Predicted: <strong>{{ best.replace("_", " ") }}</strong>
+      ({{ "%.1f"|format(confidence) }}% confidence)
+    </p>
+
+    <h2>All classes</h2>
+    <ul>
+      {% for name, score in scores %}
+      <li>{{ name.replace("_", " ") }} — {{ "%.1f"|format(score) }}%</li>
+      {% endfor %}
+    </ul>
+
+    <p class="note">
+      The model was trained on a small sample set for now, so take the
+      confidence with a pinch of salt — it gets more reliable once it is
+      trained on the real MLDID data.
+    </p>
+
+    <p><a href="{{ url_for('home') }}">Try another photo</a></p>
+  </main>
+</body>
+</html>

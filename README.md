@@ -10,16 +10,14 @@ that someone can actually use.
 
 ## Dataset
 
-I am using the MangoLeafBD dataset (Ali et al., 2022). It has 4000 images,
-500 in each of 8 classes: Anthracnose, Bacterial Canker, Cutting Weevil,
-Die Back, Gall Midge, Powdery Mildew, Sooty Mould, and Healthy. The photos
+I am using the MLDID v1 dataset. It has 3,000 images in 5 classes:
+Anthracnose, Bacterial Canker, Die Back, Gall Midge, and Healthy. The photos
 were taken in mango orchards in Bangladesh.
 
-- Kaggle: https://www.kaggle.com/datasets/aryashah2k/mango-leaf-disease-dataset
-- Original data: Mendeley Data, doi: 10.17632/hxsnvwty3r.1
+- Mendeley Data, doi: 10.17632/jpwtpv2c4s.1 (CC BY 4.0)
 
 The dataset is not in this repo (it is too big for git). Download it from
-Kaggle and put the images under `data/` like this:
+Mendeley and put the images under `data/` like this:
 
 ```
 data/
@@ -40,6 +38,13 @@ scripts can run without the real data. Those images are synthetic (just
 generated with PIL), not real leaves — they are only there to test the
 pipeline. Do not use them to judge the model.
 
+## Model
+
+The model is the same one from my assignment: a small PyTorch CNN with
+3 conv blocks (16, 32, 64 filters), 64x64 images, Adam with lr 0.001.
+The notebook got 81.67% test accuracy on the real data, but Anthracnose
+was weak (about 51% recall), so that is the class to watch when I retrain.
+
 ## How to run
 
 ```bash
@@ -50,15 +55,19 @@ pip install -r requirements.txt
 # check the dataset folders
 python scripts/prepare_data.py --data data/train
 
-# train the baseline model (2 epochs, 64x64 images, small CNN)
-python model/train.py --data data/sample --epochs 2 --out model/saved_model.keras
+# train (2 epochs on the sample set, just to check the pipeline)
+python model/train.py --data data/sample --epochs 2
+
+# train properly on the real data (30 epochs, like the assignment)
+python model/train.py --data data/train --epochs 30
 
 # start the web app
 python app/main.py
 ```
 
-Then open http://127.0.0.1:5000 in your browser. Step 1 is just the home
-page — uploading a photo and getting a prediction comes in step 2.
+Then open http://127.0.0.1:5000 in your browser, upload a leaf photo,
+and you get the predicted class with a confidence score, plus the scores
+for all 5 classes.
 
 ## What I learned so far
 
@@ -66,10 +75,15 @@ page — uploading a photo and getting a prediction comes in step 2.
   a lot more than the model. Bad or unbalanced data gives a bad model.
 - Keeping the training script simple made it much easier to debug when
   something broke.
+- Moving the notebook model into a web app meant splitting things up: the
+  model in one file, training in another, prediction in another. That made
+  the Flask part much shorter.
+- Per-class accuracy matters more than the overall number. The assignment
+  model looked fine at 81.67% overall, but it was bad at Anthracnose, which
+  is the one farmers would care about most.
 
 ## TODO
 
-- [ ] Train on the real MangoLeafBD data and check accuracy per class
-- [ ] Add the upload + prediction page (step 2)
+- [ ] Train on the real MLDID data and check accuracy per class
 - [ ] Try a bigger image size and a bit of augmentation
-- [ ] Show the top 3 predictions with confidence, not just one label
+- [ ] Look at why Anthracnose is hard and whether more data helps

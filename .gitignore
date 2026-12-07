@@ -7,5 +7,7 @@ data/val/
 data/raw/
 model/*.keras
 model/*.h5
+model/*.pth
+static/uploads/
 *.log
 .DS_Store

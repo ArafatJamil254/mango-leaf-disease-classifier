@@ -1,0 +1,4 @@
+tensorflow>=2.16,<4
+flask>=3.0,<4
+pillow>=10.0
+numpy>=1.26

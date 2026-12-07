@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/train/
+data/val/
+data/raw/
+model/*.keras
+model/*.h5
+*.log
+.DS_Store

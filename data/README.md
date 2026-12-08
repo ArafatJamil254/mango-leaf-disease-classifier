@@ -1,8 +1,13 @@
 # Where the dataset goes
 #
-# Download the MangoLeafBD dataset from Kaggle
-# (https://www.kaggle.com/datasets/aryashah2k/mango-leaf-disease-dataset)
-# and lay it out like this:
+# Download the MLDID v1 dataset from Mendeley Data
+# (https://data.mendeley.com/datasets/jpwtpv2c4s/1,
+# doi: 10.17632/jpwtpv2c4s.1, CC BY 4.0) and unzip it under data/raw/,
+# then split it into train and val:
+#
+#   python scripts/split_data.py --data data/raw/mldid --out data
+#
+# That gives you this layout, one folder per class:
 #
 #   data/
 #     train/

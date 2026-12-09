@@ -107,6 +107,14 @@ def main():
     loss_fn = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
 
+    # save the best weights, not just the last epoch's: val accuracy
+    # jumps around between epochs, so the last epoch is often not the
+    # best one. The output folder has to exist before the first save.
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    best_val_acc = -1.0
+    best_epoch = 0
+
     for epoch in range(args.epochs):
         model.train()
         train_loss, train_correct, train_total = 0.0, 0, 0
@@ -129,15 +137,27 @@ def main():
                 val_correct += (model(images).argmax(1) == labels).sum().item()
                 val_total += len(images)
 
+        val_acc = val_correct / max(val_total, 1)
         print(f"epoch {epoch + 1}/{args.epochs} "
               f"loss {train_loss / train_total:.4f} "
               f"train acc {train_correct / train_total:.3f} "
-              f"val acc {val_correct / max(val_total, 1):.3f}")
+              f"val acc {val_acc:.3f}")
 
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(model.state_dict(), out_path)
-    print(f"saved weights to {out_path}")
+        if val_acc > best_val_acc:
+            best_val_acc = val_acc
+            best_epoch = epoch + 1
+            torch.save(model.state_dict(), out_path)
+            print(f"  new best val acc {val_acc:.3f} at epoch {best_epoch}, "
+                  f"saving weights to {out_path}")
+
+    print(f"best epoch: {best_epoch}, best val acc: {best_val_acc:.3f}")
+
+    # keep the best epoch next to the weights, so it is easy to check
+    # later which epoch the saved model actually came from
+    best_path = out_path.parent / "best_epoch.txt"
+    best_path.write_text(
+        f"best epoch: {best_epoch}\nbest val acc: {best_val_acc:.3f}\n")
+    print(f"saved best epoch info to {best_path}")
 
     classes_path = out_path.parent / "classes.json"
     classes_path.write_text(json.dumps(class_names))

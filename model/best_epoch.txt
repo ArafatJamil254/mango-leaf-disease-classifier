@@ -1,0 +1,2 @@
+best epoch: 29
+best val acc: 0.882

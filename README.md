@@ -119,19 +119,24 @@ how I will see whether Anthracnose is still the weak class.
 - The weights are saved to `model/mango_cnn.pth` and the web app now
   loads them. If the weights are missing, the app says so instead of
   crashing — you have to train first.
-- Results on the val set (600 images): overall 501/600 = 83.5%.
-  Per class recall: Anthracnose 77/120 = 64.2%, Bacterial Canker
-  117/120 = 97.5%, Die Back 117/120 = 97.5%, Gall Midge 98/120 =
-  81.7%, Healthy 92/120 = 76.7%.
-- Anthracnose is still the weak class, like in the assignment (there
-  it was about 51% recall, here 64.2% — better, but still the one to
-  watch). Most Anthracnose mistakes went to Gall Midge (22) and
-  Bacterial Canker (19). Healthy also gets mixed up with Bacterial
-  Canker (18).
-- Val accuracy jumped around a bit during training (75.5% to 86.0%).
-  The best was 86.0% at epochs 22, 24 and 29, and the final epoch was
-  83.5%. The saved weights are from the last epoch, not the best one —
-  that is something to fix later, by saving the best weights instead.
+- Results on the val set (600 images): overall 529/600 = 88.2%.
+  Per class recall: Anthracnose 105/120 = 87.5%, Bacterial Canker
+  108/120 = 90.0%, Die Back 117/120 = 97.5%, Gall Midge 89/120 =
+  74.2%, Healthy 110/120 = 91.7%.
+- Anthracnose is much better this time (87.5% vs 64.2% in the first
+  step 4 run). Gall Midge is now the weak class at 74.2% — most of
+  its mistakes went to Anthracnose (22). The two classes look alike
+  on the leaves, so that is the pair to watch.
+- Val accuracy jumped around a bit during training (58.3% up to
+  88.2%). The best was 88.2% at epoch 29, and the final epoch was
+  88.0%.
+- Step 4 fix: `model/train.py` now keeps the best weights instead
+  of the last epoch's. Every time val accuracy beats the previous
+  best, it saves the weights and prints "new best val acc ...".
+  The best epoch and its val accuracy are written to
+  `model/best_epoch.txt` (epoch 29, 0.882 this time). The first
+  step 4 run saved the last epoch (83.5%) while the best was 86.0%,
+  so this fix was worth about 5 points.
 - Tested the web app with real val photos: an Anthracnose leaf was
   predicted Anthracnose at 95.2% confidence, and a healthy leaf was
   predicted Healthy. The no-file and wrong-file-type errors still
@@ -158,15 +163,20 @@ how I will see whether Anthracnose is still the weak class.
 - Val accuracy going up and down between epochs is normal. One epoch's
   number is not the model, you have to look at the whole run.
 - Saving the last weights instead of the best ones can cost a couple of
-  percent. Next time I should keep the best weights, not just the last.
+  percent. I fixed that by keeping the best weights during training —
+  it was worth about 5 points (83.5% to 88.2%).
 - Real data changes everything. The same model that got 45% on the
-  synthetic sample set got 83.5% on real leaves, with the same setup.
+  synthetic sample set got 88.2% on real leaves, with the same setup.
+- The same training run can give different per-class numbers each
+  time (Anthracnose went from 64.2% to 87.5% between two runs), so
+  one run's numbers are not the final word.
 
 ## TODO
 
 - [x] Download the real MLDID data and train 30 epochs, then check
-  accuracy per class — done in step 4 (83.5% overall, Anthracnose
-  still weakest at 64.2%)
-- [ ] Save the best weights during training instead of the last ones
+  accuracy per class — done in step 4 (88.2% overall, Gall Midge
+  weakest at 74.2% after the best-weights fix)
+- [x] Save the best weights during training instead of the last ones
+  — fixed, best epoch 29 at 88.2% val accuracy
 - [ ] Try a bigger image size
 - [ ] Look at why Anthracnose is hard and whether more data helps

@@ -5,7 +5,7 @@
 # doi: 10.17632/jpwtpv2c4s.1, CC BY 4.0) and unzip it under data/raw/,
 # then split it into train and val:
 #
-#   python scripts/split_data.py --data data/raw/mldid --out data
+#   python scripts/split_data.py --data data/raw --out data
 #
 # That gives you this layout, one folder per class:
 #

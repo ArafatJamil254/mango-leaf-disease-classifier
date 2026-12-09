@@ -38,11 +38,14 @@ scripts can run without the real data. Those images are synthetic (just
 generated with PIL), not real leaves — they are only there to test the
 pipeline. Do not use them to judge the model.
 
-I tried to download the real MLDID data in step 3 from the Mendeley
-public API, but the download host is blocked from this machine, so the
-real data still is not here. The scripts for it are ready though: unzip
-the data into `data/raw/` and run `scripts/split_data.py`, then train
-with `--data data/train --val data/val`.
+The real data is now here (step 4): I downloaded the MLDID v1 zip from
+Mendeley in my browser, unzipped it into `data/raw/` and split it with
+`scripts/split_data.py` into 2,400 train / 600 val images. The zip had
+two folder names that did not match the class list (`Gall_Mid` and
+`healthy`), so they were renamed to `Gall_Midge` and `Healthy` while
+extracting. The raw images, train/val folders and trained weights are
+gitignored — the dataset is too big for git, and the weights can be
+rebuilt by running `model/train.py` again.
 
 ## Model
 
@@ -105,6 +108,35 @@ images is barely training. They only prove the pipeline runs end to end.
 The per-class table is the point: when the real data is here, this is
 how I will see whether Anthracnose is still the weak class.
 
+## Step 4: trained on the real MLDID data
+
+- Downloaded the real MLDID v1 data: 3,000 images, 600 per class,
+  all 512x512 JPGs. Split it with `scripts/split_data.py` into 2,400
+  train / 600 val (480 train, 120 val per class, fixed seed 42).
+- Trained the same MangoCNN for 30 epochs, like the assignment
+  (Adam lr 0.001, 64x64, flip + small rotation on train only).
+  It took about 16 minutes on CPU.
+- The weights are saved to `model/mango_cnn.pth` and the web app now
+  loads them. If the weights are missing, the app says so instead of
+  crashing — you have to train first.
+- Results on the val set (600 images): overall 501/600 = 83.5%.
+  Per class recall: Anthracnose 77/120 = 64.2%, Bacterial Canker
+  117/120 = 97.5%, Die Back 117/120 = 97.5%, Gall Midge 98/120 =
+  81.7%, Healthy 92/120 = 76.7%.
+- Anthracnose is still the weak class, like in the assignment (there
+  it was about 51% recall, here 64.2% — better, but still the one to
+  watch). Most Anthracnose mistakes went to Gall Midge (22) and
+  Bacterial Canker (19). Healthy also gets mixed up with Bacterial
+  Canker (18).
+- Val accuracy jumped around a bit during training (75.5% to 86.0%).
+  The best was 86.0% at epochs 22, 24 and 29, and the final epoch was
+  83.5%. The saved weights are from the last epoch, not the best one —
+  that is something to fix later, by saving the best weights instead.
+- Tested the web app with real val photos: an Anthracnose leaf was
+  predicted Anthracnose at 95.2% confidence, and a healthy leaf was
+  predicted Healthy. The no-file and wrong-file-type errors still
+  work too.
+
 ## What I learned so far
 
 - A small CNN can learn something even from tiny images, but the data matters
@@ -123,10 +155,18 @@ how I will see whether Anthracnose is still the weak class.
 - A random split inside the training script is hard to reuse. Splitting
   once into real train/val folders is simpler, and then training,
   evaluation and the web app all point at the same folders.
+- Val accuracy going up and down between epochs is normal. One epoch's
+  number is not the model, you have to look at the whole run.
+- Saving the last weights instead of the best ones can cost a couple of
+  percent. Next time I should keep the best weights, not just the last.
+- Real data changes everything. The same model that got 45% on the
+  synthetic sample set got 83.5% on real leaves, with the same setup.
 
 ## TODO
 
-- [ ] Download the real MLDID data (blocked from this machine, works from
-  a normal browser) and train 30 epochs, then check accuracy per class
+- [x] Download the real MLDID data and train 30 epochs, then check
+  accuracy per class — done in step 4 (83.5% overall, Anthracnose
+  still weakest at 64.2%)
+- [ ] Save the best weights during training instead of the last ones
 - [ ] Try a bigger image size
 - [ ] Look at why Anthracnose is hard and whether more data helps

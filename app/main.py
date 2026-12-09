@@ -4,6 +4,7 @@ Run with: python app/main.py
 Then open http://127.0.0.1:5000 and upload a photo.
 """
 
+import os
 import secrets
 import sys
 from pathlib import Path
@@ -15,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from flask import Flask, render_template, request
 from PIL import Image
 
-from model.predict import load_model, predict_image
+from model.predict import WEIGHTS, load_model, predict_image
 
 BASE = Path(__file__).resolve().parent.parent
 UPLOAD_FOLDER = BASE / "static" / "uploads"
@@ -39,6 +40,15 @@ def get_model():
 
 @app.route("/")
 def home():
+    # the app still starts without weights, but say so plainly on the
+    # home page instead of letting the first upload fail
+    if not WEIGHTS.is_file():
+        return render_template(
+            "index.html",
+            model_missing=("The model file is not here yet "
+                           "(model/mango_cnn.pth is missing), so "
+                           "predictions will not work until it is "
+                           "added or the model is trained."))
     return render_template("index.html")
 
 
@@ -85,5 +95,8 @@ def predict():
 
 
 if __name__ == "__main__":
-    # debug on for now, will turn it off before any real deploy
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    # PORT comes from the host in production (Render, Docker, etc),
+    # 5000 is the local default. Debug is off unless FLASK_DEBUG=1.
+    port = int(os.environ.get("PORT", "5000"))
+    debug = os.environ.get("FLASK_DEBUG", "") == "1"
+    app.run(host="0.0.0.0", port=port, debug=debug)

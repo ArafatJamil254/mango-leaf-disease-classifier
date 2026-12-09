@@ -84,6 +84,43 @@ Then open http://127.0.0.1:5000 in your browser, upload a leaf photo,
 and you get the predicted class with a confidence score, plus the scores
 for all 5 classes.
 
+## Live demo
+
+TODO: link goes here once it is deployed. The app is ready to deploy
+(see "How to deploy" below), it just needs a host and the weights file.
+
+## How to deploy
+
+Two ways, both start from this repo:
+
+**Docker**
+
+```bash
+docker build -t mango-leaf .
+docker run -p 5000:5000 mango-leaf
+```
+
+**Render (free web service)**
+
+Connect the repo in the Render dashboard (or use `render.yaml` in this
+repo) and it builds and starts the app with gunicorn. It reads the
+`PORT` env var by itself.
+
+**One thing to know: the weights file.** The trained model
+(`model/mango_cnn.pth`, 2.2 MB) is not in this repo — it is gitignored
+on purpose, because it is a build output, not source. A fresh deploy
+from GitHub has no model, so the home page will say the model file is
+missing instead of crashing. To make predictions work on the live
+demo, the weights file has to be added to the host: either copy
+`model/mango_cnn.pth` into the repo folder before building the Docker
+image, or upload it to the Render service at `model/mango_cnn.pth`.
+Anyone can also rebuild it by running `model/train.py` on the real
+data (30 epochs, about 16 minutes on CPU).
+
+The app itself is deploy-ready: it reads the port from the `PORT` env
+var (default 5000), listens on 0.0.0.0, runs under gunicorn, and debug
+mode is off unless `FLASK_DEBUG=1` is set.
+
 ## Step 3: split, augmentation and per-class evaluation
 
 Step 3 added the missing pieces around training, but it is still on the
@@ -180,3 +217,5 @@ how I will see whether Anthracnose is still the weak class.
   — fixed, best epoch 29 at 88.2% val accuracy
 - [ ] Try a bigger image size
 - [ ] Look at why Anthracnose is hard and whether more data helps
+- [ ] Get the live demo URL (needs a host account + the weights file,
+  see "How to deploy")

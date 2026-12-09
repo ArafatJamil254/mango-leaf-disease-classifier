@@ -1,0 +1,12 @@
+# Render free web service. Deploy from the repo dashboard or with
+# `render blueprint` — see the README "How to deploy" section.
+# (needs model/mango_cnn.pth uploaded to the service, see the README)
+services:
+  - type: web
+    name: mango-leaf-disease-classifier
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT app.main:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0

@@ -1,0 +1,3 @@
+best epoch: 8
+best val acc: 0.935
+note: training stopped early at epoch 10 of 30 (see parent task update); best weights are the ones saved at epoch 8.

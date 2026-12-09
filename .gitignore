@@ -5,6 +5,9 @@ venv/
 data/train/
 data/val/
 data/raw/
+data/web/*
+!data/web/SOURCES.md
+notebooks/*.zip
 model/*.keras
 model/*.h5
 model/*.pth

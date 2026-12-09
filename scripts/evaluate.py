@@ -8,7 +8,8 @@ got 81.67% overall but only ~51% recall on Anthracnose, so a single
 accuracy number hides the weak class.
 
 Usage:
-    python scripts/evaluate.py --data data/val --weights model/mango_cnn.pth
+    python scripts/evaluate.py --data data/val --weights model/mango_resnet.pth --model resnet
+    python scripts/evaluate.py --data data/val --weights model/mango_cnn.pth --model cnn
 """
 
 import argparse
@@ -25,7 +26,6 @@ import torch
 from torch.utils.data import DataLoader
 from torchvision import datasets
 
-from model.model import MangoCNN
 from model.predict import PREPROCESS
 
 
@@ -33,7 +33,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data/val",
                         help="folder with one subfolder per class")
-    parser.add_argument("--weights", default="model/mango_cnn.pth")
+    parser.add_argument("--weights", default="model/mango_resnet.pth")
+    parser.add_argument("--model", default="resnet", choices=["cnn", "resnet"],
+                        help="which model the weights belong to: "
+                             "cnn = the small MangoCNN (model/mango_cnn.pth), "
+                             "resnet = the transfer model (model/mango_resnet.pth)")
     parser.add_argument("--batch", type=int, default=16)
     args = parser.parse_args()
 
@@ -45,14 +49,36 @@ def main():
     weights = Path(args.weights)
     classes_file = weights.parent / "classes.json"
     if not weights.is_file() or not classes_file.is_file():
-        print(f"no trained model at {weights}, run model/train.py first")
+        print(f"no trained model at {weights}, run model/train.py "
+              f"or model/train_transfer.py first")
         return 1
 
     classes = json.loads(classes_file.read_text())
-    dataset = datasets.ImageFolder(str(data_dir), transform=PREPROCESS)
+    # the old MangoCNN was trained on plain 0-1 pixels, the transfer
+    # model on ImageNet-normalised pixels, so each needs its own
+    # preprocessing — PREPROCESS from model.predict is the resnet one
+    # (plain 0-1, matching the Colab weights the app uses; the local
+    # CPU run in model/mango_resnet.pth used ImageNet normalisation
+    # instead, so evaluate that one with its own preprocessing, not
+    # this script)
+    if args.model == "resnet":
+        preprocess = PREPROCESS
+    else:
+        from torchvision import transforms
+        preprocess = transforms.Compose([
+            transforms.Lambda(lambda img: img.convert("RGB")),
+            transforms.Resize((64, 64)),
+            transforms.ToTensor(),
+        ])
+    dataset = datasets.ImageFolder(str(data_dir), transform=preprocess)
     loader = DataLoader(dataset, batch_size=args.batch)
 
-    model = MangoCNN(num_classes=len(classes))
+    if args.model == "resnet":
+        from model.transfer import build_model
+        model = build_model(num_classes=len(classes))
+    else:
+        from model.model import MangoCNN
+        model = MangoCNN(num_classes=len(classes))
     model.load_state_dict(torch.load(weights, map_location="cpu"))
     model.eval()
 

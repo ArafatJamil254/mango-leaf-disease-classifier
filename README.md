@@ -49,10 +49,15 @@ rebuilt by running `model/train.py` again.
 
 ## Model
 
-The model is the same one from my assignment: a small PyTorch CNN with
-3 conv blocks (16, 32, 64 filters), 64x64 images, Adam with lr 0.001.
-The notebook got 81.67% test accuracy on the real data, but Anthracnose
-was weak (about 51% recall), so that is the class to watch when I retrain.
+The model started as the same one from my assignment: a small PyTorch
+CNN with 3 conv blocks (16, 32, 64 filters), 64x64 images, Adam with
+lr 0.001. The notebook got 81.67% test accuracy on the real data, but
+Anthracnose was weak (about 51% recall), so that is the class to watch
+when I retrain.
+
+Step 7 replaced it with a pretrained ResNet18 (see the Step 7 section
+below) because the small CNN failed on real photos from the web. The
+old model is still in `model/model.py` for reference.
 
 ## How to run
 
@@ -116,11 +121,17 @@ Connect the repo in the Render dashboard (or use `render.yaml` in this
 repo) and it builds and starts the app with gunicorn. It reads the
 `PORT` env var by itself.
 
-**One thing to know: the weights file.** The trained model
-(`model/mango_cnn.pth`, 2.2 MB) is committed in this repo now, so a
-fresh deploy from GitHub has the model and predictions work straight
-away. Anyone can also rebuild it by running `model/train.py` on the
-real data (30 epochs, about 16 minutes on CPU).
+**One thing to know: the weights file.** The model the app uses is
+(`model/mango_resnet_colab.pth`, 45 MB) — a ResNet18, so it is much
+bigger than the old 2.2 MB CNN weights. It is committed in this repo,
+so a fresh deploy from GitHub has the model and predictions work
+straight away. The old small-CNN weights (`model/mango_cnn.pth`) and
+my own interrupted CPU training run (`model/mango_resnet.pth`, best
+93.5% val) are still in the repo as backups. Anyone can also rebuild
+the transfer model by running `model/train_transfer.py` on the real
+data — but read the note in that file first: it normalises inputs
+and the Colab weights did not, so the prediction code has to match
+whichever weights you use.
 
 The app itself is deploy-ready: it reads the port from the `PORT` env
 var (default 5000), listens on 0.0.0.0, runs under gunicorn, and debug
@@ -184,6 +195,62 @@ how I will see whether Anthracnose is still the weak class.
   predicted Healthy. The no-file and wrong-file-type errors still
   work too.
 
+## Step 7: transfer learning, so it works on real photos too
+
+The old model looked good on paper (88.2% on the dataset val set)
+but failed on real photos from the web: I tested it on 4 photos from
+the internet (not from the dataset) and it only got 1 right — an
+Anthracnose leaf was called Healthy with 100% confidence. The
+dataset photos all look alike (one leaf, plain background), so the
+model never learned what a leaf looks like in a real orchard photo.
+
+What changed:
+
+- The model is now a pretrained ResNet18 (see `model/transfer.py`)
+  instead of the small CNN from the assignment. It already knows
+  shapes and textures from ImageNet, so it only had to learn our 5
+  leaf classes. The old MangoCNN is still in `model/model.py` and its
+  weights in `model/mango_cnn.pth` for reference.
+- Training ran on Colab (GPU), not my laptop. The weights the app
+  uses are `model/mango_resnet_colab.pth`.
+- I also collected 17 real leaf photos from the web (university and
+  plant pathology pages — see `data/web/SOURCES.md` for every photo's
+  source page) and mixed them into training, repeated so the model
+  sees each one many ways. They never go into val.
+- Augmentation is stronger now: random crops, flips, rotation and
+  colour changes, so the model stops leaning on the dataset's
+  plain-background look.
+
+Results, honestly:
+
+- Val set (600 images): overall 573/600 = 95.5% (was 88.2%).
+  Per class recall: Anthracnose 111/120 = 92.5%, Bacterial Canker
+  118/120 = 98.3%, Die Back 119/120 = 99.2%, Gall Midge 105/120 =
+  87.5%, Healthy 120/120 = 100%. Gall Midge is still the weak class.
+- Real web photos (the same 4 as before, never used for training):
+  now 2 out of 4 right (was 1 out of 4). Anthracnose was called
+  Anthracnose at 95.4% and Healthy at 100%. But Bacterial Canker was
+  called Anthracnose at 80.9% and Die Back was called Anthracnose at
+  90.9% — both wrong, both confused with Anthracnose. So it is
+  better, but still not good on real photos. More varied real photos
+  in training is the next thing to try.
+- I also trained a ResNet18 on my own CPU (same setup, stopped at
+  epoch 10 of 30 when the Colab weights arrived). It got 93.5% on val
+  and the same 2 out of 4 on the web photos, so I kept the Colab
+  weights — better val score and more confident on the right answers.
+  Its weights are saved as `model/mango_resnet.pth` as a backup.
+- One gotcha that cost me an hour: the Colab run trained on plain
+  0-1 pixels with no ImageNet normalisation. When I first evaluated
+  those weights with normalised inputs, val accuracy was only 55.5%
+  and almost everything was called Healthy. With plain inputs it is
+  95.5%. Preprocessing has to match training exactly, or the numbers
+  mean nothing. `model/predict.py` now uses plain 0-1 preprocessing
+  to match the Colab weights.
+- Tested the web app again with the new model: a real val
+  Anthracnose leaf was predicted Anthracnose at 81.2%, and a web
+  Anthracnose photo at 95.4%. Flask home page 200, Streamlit page
+  200.
+
 ## What I learned so far
 
 - A small CNN can learn something even from tiny images, but the data matters
@@ -204,6 +271,17 @@ how I will see whether Anthracnose is still the weak class.
   evaluation and the web app all point at the same folders.
 - Val accuracy going up and down between epochs is normal. One epoch's
   number is not the model, you have to look at the whole run.
+- A high val score does not mean the model works on real photos. My
+  model got 88.2% on the dataset but only 1 out of 4 on web photos,
+  because the dataset photos all look alike. Test on photos from
+  outside the dataset, or the number lies to you.
+- Preprocessing has to match training exactly. The Colab weights
+  scored 55.5% with normalised inputs and 95.5% with plain ones —
+  same weights, same photos, only the preprocessing changed.
+- Transfer learning beats training a small CNN from scratch when
+  you do not have much data. A pretrained ResNet18 got 95.5% on val
+  where the small CNN got 88.2%, and it did better on real photos
+  too.
 - Saving the last weights instead of the best ones can cost a couple of
   percent. I fixed that by keeping the best weights during training —
   it was worth about 5 points (83.5% to 88.2%).
@@ -224,3 +302,6 @@ how I will see whether Anthracnose is still the weak class.
 - [ ] Look at why Anthracnose is hard and whether more data helps
 - [ ] Get the live demo URL (needs a host account + the weights file,
   see "How to deploy")
+- [ ] Get more varied real leaf photos for training — step 7 got the
+  web test from 1/4 to 2/4, but Bacterial Canker and Die Back photos
+  from the web are still called Anthracnose

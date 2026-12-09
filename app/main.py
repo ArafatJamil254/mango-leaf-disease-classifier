@@ -46,7 +46,7 @@ def home():
         return render_template(
             "index.html",
             model_missing=("The model file is not here yet "
-                           "(model/mango_cnn.pth is missing), so "
+                           "(model/mango_resnet_colab.pth is missing), so "
                            "predictions will not work until it is "
                            "added or the model is trained."))
     return render_template("index.html")

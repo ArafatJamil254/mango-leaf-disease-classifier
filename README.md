@@ -100,6 +100,16 @@ docker build -t mango-leaf .
 docker run -p 5000:5000 mango-leaf
 ```
 
+**Streamlit Community Cloud (free, best for this app)**
+
+The same model with a Streamlit front end lives in
+`streamlit_app.py` (same prediction code, just a different UI).
+Deploy it from the Streamlit Cloud dashboard: pick this repo, set
+the main file to `streamlit_app.py`. Free plan gives 1 GB RAM,
+which is more than Render's 512 MB, so the PyTorch model loads
+without trouble. Run it locally first with
+`streamlit run streamlit_app.py`.
+
 **Render (free web service)**
 
 Connect the repo in the Render dashboard (or use `render.yaml` in this
@@ -107,15 +117,10 @@ repo) and it builds and starts the app with gunicorn. It reads the
 `PORT` env var by itself.
 
 **One thing to know: the weights file.** The trained model
-(`model/mango_cnn.pth`, 2.2 MB) is not in this repo — it is gitignored
-on purpose, because it is a build output, not source. A fresh deploy
-from GitHub has no model, so the home page will say the model file is
-missing instead of crashing. To make predictions work on the live
-demo, the weights file has to be added to the host: either copy
-`model/mango_cnn.pth` into the repo folder before building the Docker
-image, or upload it to the Render service at `model/mango_cnn.pth`.
-Anyone can also rebuild it by running `model/train.py` on the real
-data (30 epochs, about 16 minutes on CPU).
+(`model/mango_cnn.pth`, 2.2 MB) is committed in this repo now, so a
+fresh deploy from GitHub has the model and predictions work straight
+away. Anyone can also rebuild it by running `model/train.py` on the
+real data (30 epochs, about 16 minutes on CPU).
 
 The app itself is deploy-ready: it reads the port from the `PORT` env
 var (default 5000), listens on 0.0.0.0, runs under gunicorn, and debug

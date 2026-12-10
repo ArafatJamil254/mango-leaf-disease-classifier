@@ -11,11 +11,13 @@ which generalises better to photos that do not look like the dataset.
 The old MangoCNN weights (model/mango_cnn.pth) are still in the repo
 for reference.
 
-The weights the app loads are model/mango_resnet_colab.pth: ResNet18
-trained on Colab (GPU). Important detail I found while checking them:
-the Colab run trained on plain 0-1 pixels with no ImageNet
-normalisation, so prediction uses the same plain preprocessing here.
-If you train with model/train_transfer.py instead, that script does
+The weights the app loads are model/mango_resnet_v2.pth: the same
+ResNet18, fine-tuned in step 8 on the Colab weights (see below).
+Important detail I found while checking the Colab weights: they were
+trained on plain 0-1 pixels with no ImageNet normalisation, so
+prediction uses the same plain preprocessing here. The fine-tune
+used the same plain preprocessing, so the v2 weights match too. If
+you train with model/train_transfer.py instead, that script does
 normalise, so update PREPROCESS below to match before using its
 weights — otherwise the scores will be wrong.
 """
@@ -30,7 +32,7 @@ from torchvision import transforms
 from model.transfer import build_model
 
 BASE = Path(__file__).resolve().parent
-WEIGHTS = BASE / "mango_resnet_colab.pth"
+WEIGHTS = BASE / "mango_resnet_v2.pth"
 CLASSES_FILE = BASE / "classes.json"
 
 # same preprocessing as the Colab training run: 64x64, scaled to 0-1,

@@ -122,15 +122,18 @@ repo) and it builds and starts the app with gunicorn. It reads the
 `PORT` env var by itself.
 
 **One thing to know: the weights file.** The model the app uses is
-(`model/mango_resnet_colab.pth`, 45 MB) — a ResNet18, so it is much
-bigger than the old 2.2 MB CNN weights. It is committed in this repo,
-so a fresh deploy from GitHub has the model and predictions work
-straight away. The old small-CNN weights (`model/mango_cnn.pth`) and
-my own interrupted CPU training run (`model/mango_resnet.pth`, best
-93.5% val) are still in the repo as backups. Anyone can also rebuild
-the transfer model by running `model/train_transfer.py` on the real
-data — but read the note in that file first: it normalises inputs
-and the Colab weights did not, so the prediction code has to match
+(`model/mango_resnet_v2.pth`, 45 MB) — the ResNet18 from step 7,
+fine-tuned in step 8 (see below). It is committed in this repo, so
+a fresh deploy from GitHub has the model and predictions work
+straight away. The Colab weights (`model/mango_resnet_colab.pth`)
+and the old small-CNN weights (`model/mango_cnn.pth`) are still in
+the repo as backups, and so is my own interrupted CPU training run
+(`model/mango_resnet.pth`, best 93.5% val). The fine-tune used the
+same plain 0-1 preprocessing as the Colab run, so the prediction
+code did not need to change. Anyone can also rebuild the transfer
+model by running `model/train_transfer.py` on the real data — but
+read the note in that file first: it normalises inputs and the
+Colab weights did not, so the prediction code has to match
 whichever weights you use.
 
 The app itself is deploy-ready: it reads the port from the `PORT` env
@@ -251,6 +254,62 @@ Results, honestly:
   Anthracnose photo at 95.4%. Flask home page 200, Streamlit page
   200.
 
+## Step 8: fine-tuned for real photos
+
+Step 7 got the web test from 1/4 to 2/4, but Bacterial Canker and
+Die Back photos from the web were still called Anthracnose. So this
+step added more real photos and fine-tuned the Colab model on them.
+
+What changed:
+
+- I collected 14 more real leaf photos from the web (31 in total
+  now — see `data/web/SOURCES.md` for every photo's source page).
+  Most of them are Bacterial Canker (4 new, 6 in total now) and Die
+  Back (5 new, 7 in total now), the two classes that kept failing.
+  Every photo was looked at to check it matches its label, and I
+  left out the ones I could not verify — fruit photos (this is a
+  leaf classifier), community questions with no confirmed diagnosis,
+  and one photo that turned out to be the same as a test photo.
+- 8 of the new photos are kept out of training as a second
+  real-photo test set (2 each for Bacterial Canker, Die Back, Gall
+  Midge and Healthy — see the held-out list in
+  `data/web/SOURCES.md`). Anthracnose has no new photos, so it has
+  none held out here. The first test set is still the same 4 web
+  photos as before.
+- Fine-tuning (`model/fine_tune.py`) starts from the Colab weights
+  and trains 12 epochs at a low learning rate (0.0002) on the MLDID
+  training split plus the web photos (training ones only, repeated
+  20x with strong augmentation). Same plain 0-1 preprocessing as
+  the Colab run, so the weights still work with `model/predict.py`.
+  Best epoch was 9. It took about 21 minutes on CPU.
+
+Results, honestly:
+
+- Val set (600 images): overall 584/600 = 97.3% (was 95.5%).
+  Per class recall: Anthracnose 114/120 = 95.0%, Bacterial Canker
+  120/120 = 100%, Die Back 117/120 = 97.5%, Gall Midge 113/120 =
+  94.2%, Healthy 120/120 = 100%. Gall Midge is much better now
+  (was 87.5%) and is no longer the weak class. Die Back slipped a
+  little (was 99.2%).
+- The same 4 web photos as before: now 3 out of 4 right (was 2
+  out of 4). Die Back is now called Die Back at 75.7% — that one
+  is fixed. But Bacterial Canker is still called Anthracnose at
+  94.1%. Anthracnose (97.0%) and Healthy (99.2%) are still right.
+- The new held-out set (8 photos, never trained on): now 3 out of
+  8 right (the Colab model only got 1 out of 8). Both Bacterial
+  Canker photos are right now (63.6% and 99.8%), and one Healthy
+  photo is right (87.6%). But both Die Back photos are still wrong
+  (called Bacterial Canker), both Gall Midge photos are wrong, and
+  one Healthy photo is wrong (called Bacterial Canker at 64.1%).
+  The model now over-calls Bacterial Canker on real photos — 4 of
+  the 5 wrong answers on this set are Bacterial Canker. So it is
+  better, but real photos are still hard: 6 out of 12 right across
+  both real-photo sets, up from 3 out of 12.
+- The app now uses the fine-tuned weights
+  (`model/mango_resnet_v2.pth`). Flask home page 200, a real val
+  Anthracnose leaf predicted Anthracnose at 92.2%, Streamlit page
+  200, and a web Die Back photo predicted Die Back at 75.7%.
+
 ## What I learned so far
 
 - A small CNN can learn something even from tiny images, but the data matters
@@ -304,4 +363,8 @@ Results, honestly:
   see "How to deploy")
 - [ ] Get more varied real leaf photos for training — step 7 got the
   web test from 1/4 to 2/4, but Bacterial Canker and Die Back photos
-  from the web are still called Anthracnose
+  from the web are still called Anthracnose. Step 8 added 14 more
+  (31 web photos now) and fine-tuned on them: web test 3/4, new
+  held-out set 3/8 — better, but Bacterial Canker is still wrong on
+  the web test photo and the model now over-calls Bacterial Canker
+  on real photos

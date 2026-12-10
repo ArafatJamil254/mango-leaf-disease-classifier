@@ -1,0 +1,11 @@
+# Held-out real photos (step 8). One file per line, as
+# <Class>/<filename>. These are never used for training — they are
+# the second real-photo test set. See SOURCES.md for the full list.
+Bacterial_Canker/b6_plantix.jpg
+Bacterial_Canker/b8_commons65381.jpg
+Die_Back/d5_preprints_b.jpg
+Die_Back/d7_mdpi_d.jpg
+Gall_Midge/g5_greenlife.jpg
+Gall_Midge/g6_infonet.jpg
+Healthy/h4_onlymyhealth.jpg
+Healthy/h6_vecteezy.jpg

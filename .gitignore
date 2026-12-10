@@ -7,6 +7,7 @@ data/val/
 data/raw/
 data/web/*
 !data/web/SOURCES.md
+!data/web/heldout.txt
 notebooks/*.zip
 model/*.keras
 model/*.h5

@@ -91,8 +91,42 @@ for all 5 classes.
 
 ## Live demo
 
-TODO: link goes here once it is deployed. The app is ready to deploy
-(see "How to deploy" below), it just needs a host and the weights file.
+Try it here: https://mango-leaf-disease-arafat.streamlit.app/
+
+Upload a leaf photo (JPG or PNG) and click Predict. It runs on
+Streamlit Community Cloud (free plan), same model as this repo.
+
+## Screenshots
+
+The home page, and a prediction on a real Anthracnose leaf from the
+val set:
+
+![Home page](docs/screenshots/home.png)
+
+![A prediction](docs/screenshots/prediction.png)
+
+The leaf above was predicted Anthracnose at 92.2% (Healthy second
+at 5.9%).
+
+## Results
+
+On the val set (600 images, never trained on) the current model
+(the fine-tuned ResNet18 from step 8) gets 584/600 = 97.3%.
+Per class recall: Anthracnose 114/120 = 95.0%, Bacterial Canker
+120/120 = 100%, Die Back 117/120 = 97.5%, Gall Midge 113/120 =
+94.2%, Healthy 120/120 = 100%.
+
+![Confusion matrix on the val set](docs/screenshots/confusion_matrix.png)
+
+Most mistakes are Gall Midge mixed up with Die Back (5) or
+Anthracnose (2), and Anthracnose mixed up with Gall Midge (4).
+
+Real photos are still harder: 3 out of 4 on the held-out web photos
+and 3 out of 8 on the second held-out set (6 out of 12 together).
+Bacterial Canker from the web is still called Anthracnose, and the
+model now over-calls Bacterial Canker on real photos. So the val
+number looks good, but do not trust it on any random photo from an
+orchard yet.
 
 ## How to deploy
 
@@ -359,8 +393,9 @@ Results, honestly:
   — fixed, best epoch 29 at 88.2% val accuracy
 - [ ] Try a bigger image size
 - [ ] Look at why Anthracnose is hard and whether more data helps
-- [ ] Get the live demo URL (needs a host account + the weights file,
-  see "How to deploy")
+- [x] Get the live demo URL — live at
+  https://mango-leaf-disease-arafat.streamlit.app/ (Streamlit
+  Community Cloud, free plan)
 - [ ] Get more varied real leaf photos for training — step 7 got the
   web test from 1/4 to 2/4, but Bacterial Canker and Die Back photos
   from the web are still called Anthracnose. Step 8 added 14 more

@@ -93,8 +93,10 @@ for all 5 classes.
 
 Try it here: https://mango-leaf-disease-arafat.streamlit.app/
 
-Upload a leaf photo (JPG or PNG) and click Predict. It runs on
-Streamlit Community Cloud (free plan), same model as this repo.
+Upload a leaf photo (JPG or PNG) and the result appears on its own,
+or tap one of the sample leaves if you do not have a photo ready.
+It runs on Streamlit Community Cloud (free plan), same model as
+this repo.
 
 ## Screenshots
 
@@ -343,6 +345,30 @@ Results, honestly:
   (`model/mango_resnet_v2.pth`). Flask home page 200, a real val
   Anthracnose leaf predicted Anthracnose at 92.2%, Streamlit page
   200, and a web Die Back photo predicted Die Back at 75.7%.
+
+## Step 10: nicer demo page
+
+The live demo worked but looked very plain, so this step redesigns
+the Streamlit page: a solid green header with the main facts as
+small badges, white cards for the upload and the result, a big
+verdict with the confidence, and animated bars for all five classes
+instead of a plain list with progress bars.
+
+It is also more dynamic now. There is no Predict button anymore —
+upload a leaf photo and the result appears on its own. There are
+also two sample leaves (diseased and healthy) in `samples/`, so
+visitors can try the demo without having a mango leaf photo ready.
+They are ordinary web photos from my held-out test set, shrunk
+copies so the repo stays small — not dataset images, and the model
+was not trained on them.
+
+Honest limits: it is still Streamlit underneath, so the upload box
+keeps Streamlit's own look, and on a phone the sample buttons stack
+full-width instead of sitting in a row.
+
+Checked before committing: page loads, diseased sample →
+Anthracnose 96.7%, healthy sample → Healthy 99.2%, and the Flask
+app still runs as before.
 
 ## What I learned so far
 

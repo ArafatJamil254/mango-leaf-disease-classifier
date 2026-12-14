@@ -429,3 +429,13 @@ app still runs as before.
   held-out set 3/8 — better, but Bacterial Canker is still wrong on
   the web test photo and the model now over-calls Bacterial Canker
   on real photos
+
+## Real-world testing (Dec 2026)
+
+I ran three improvement rounds (224px input, combined datasets,
+field-photo training) plus crop-based inference. Dataset validation
+reached 98.78%, but on 23 real online field photos the model got
+only 6/23 (26%); best crop strategy 7/23. Dataset photos are mostly
+single detached leaves, field photos are clusters with complex
+backgrounds — domain shift. Full diary: [EXPERIMENTS.md](EXPERIMENTS.md).
+This is a learning prototype, not a reliable diagnosis tool.
